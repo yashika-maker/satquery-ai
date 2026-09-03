@@ -1,0 +1,13 @@
+# Training / fine-tuning dependencies (GPU — use Colab/Kaggle T4 or a local GPU).
+# NOT needed for the CPU demo. Install on the machine that fine-tunes.
+torch>=2.1
+transformers==4.44.2
+peft==0.12.0
+bitsandbytes==0.43.3
+accelerate==0.33.0
+datasets>=2.19
+pillow>=10.0
+huggingface_hub>=0.24
+
+# Optional CLIP / RemoteCLIP semantic layer (can be installed on the demo laptop too):
+open_clip_torch==2.24.0

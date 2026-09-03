@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SatQuery AI — Demo Questions</title>
+<style>
+  :root{--ink:#0c0d0e;--muted:#5f6065;--accent:#14675a;--good:#127a52;--line:#e4e4e2;--bg:#f4f4f2;--card:#fff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:940px;margin:0 auto;padding:36px 22px 80px}
+  header h1{font-size:30px;letter-spacing:-.02em;margin:0}
+  header p{color:var(--muted);margin:6px 0 0}
+  .mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+  h2{font-size:20px;letter-spacing:-.01em;margin:38px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+  .rules{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-top:18px}
+  .rules ol{margin:0;padding-left:20px}
+  .rules li{margin:7px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 20px 16px;margin:14px 0}
+  .card .tag{display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--accent);padding:3px 9px;border-radius:999px;margin:14px 0 4px}
+  table{width:100%;border-collapse:collapse;margin:6px 0}
+  td{padding:7px 6px;vertical-align:top;border-top:1px solid var(--line);font-size:14.5px}
+  td.q{width:52%;font-weight:500}
+  td.a{color:var(--muted)}
+  .good td.q::before{content:"→ ";color:var(--good);font-weight:700}
+  .templ{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 20px;margin-top:12px}
+  .templ code{background:#eef3f1;color:var(--accent);padding:2px 8px;border-radius:6px;font-size:13.5px}
+  .note{color:var(--muted);font-size:13.5px;margin-top:8px}
+  .pill{font-size:12px;color:var(--muted)}
+  @media print{body{background:#fff}.card,.rules,.templ{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SatQuery AI — Demo Questions</h1>
+    <p>SIH 2026 · Team TechTonics · <b>the model answers any question the jury types</b> — presence, counting, coverage, segmentation, land-use or change. These are strong showcase questions with the answers you'll see, so you can confirm it's working live.</p>
+  </header>
+
+  <div class="rules">
+    <h3 style="margin-top:6px">3 tips for a smooth demo</h3>
+    <ol>
+      <li><b>“Highlight the …”</b> is your most visual move — the answer lights up the region and dims the rest, so it reads instantly on screen (works on any image, even water on a blue sea).</li>
+      <li>Sensor context is automatic: on <b>false-colour infrared</b> the model knows red = vegetation, and on <b>SAR (radar)</b> it reads built-up from backscatter. Just ask normally.</li>
+      <li>Every percentage is a <b>grounded estimate</b> — say “approximately”. Frame it as the live classic-CV engine, with the fine-tuned GeoChat model as the next step.</li>
+    </ol>
+  </div>
+
+  <div class="templ">
+    <h3 style="margin-top:6px">Questions that work on ANY image</h3>
+    <p style="margin:6px 0"><code>Describe this scene</code> &nbsp; <code>Highlight the water / built-up areas / vegetation</code></p>
+    <p style="margin:6px 0"><code>Is there a water body / built-up area / vegetation?</code> &nbsp; <code>How much of the image is water / built-up / vegetation?</code> &nbsp; <code>How many water bodies are here?</code></p>
+    <p class="note">Type your own freely too — the model routes any phrasing to the closest task and always returns a grounded answer with a highlighted overlay.</p>
+  </div>
+
+  <h2>Analyzer — showcase questions per scene</h2>
+
+  <div class="card">
+    <span class="tag">Algal water body · optical</span>
+    <table>
+      <tr class="good"><td class="q">Is there a water body?</td><td class="a">Yes — ~91%</td></tr>
+      <tr class="good"><td class="q">How much of the image is water?</td><td class="a">~91%</td></tr>
+      <tr class="good"><td class="q">How many water bodies are here?</td><td class="a">1, covering ~91%</td></tr>
+      <tr class="good"><td class="q">Highlight the water</td><td class="a">water lit up, ~91%</td></tr>
+      <tr class="good"><td class="q">Describe this scene</td><td class="a">water 91%, vegetation 5%</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <span class="tag">City with river · optical</span> <span class="pill">star image for built-up</span>
+    <table>
+      <tr class="good"><td class="q">Highlight the built-up areas</td><td class="a">~62%, city lit up</td></tr>
+      <tr class="good"><td class="q">Is there a built-up area?</td><td class="a">Yes — ~62%</td></tr>
+      <tr class="good"><td class="q">How much is built-up?</td><td class="a">~62%</td></tr>
+      <tr class="good"><td class="q">Is there a river / water body?</td><td class="a">Yes — ~14%</td></tr>
+      <tr class="good"><td class="q">Describe this scene</td><td class="a">built-up 61%, water 14%</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <span class="tag">Coastline &amp; lake · optical</span>
+    <table>
+      <tr class="good"><td class="q">Is there a water body?</td><td class="a">Yes — ~42%</td></tr>
+      <tr class="good"><td class="q">Highlight the built-up areas</td><td class="a">~31% (settled strip)</td></tr>
+      <tr class="good"><td class="q">How many water bodies are here?</td><td class="a">1, covering ~42%</td></tr>
+      <tr class="good"><td class="q">Describe this scene</td><td class="a">water 42%, built-up 31%, veg 7%</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <span class="tag">Urban area · false-colour infrared</span> <span class="pill">red = vegetation, handled automatically</span>
+    <table>
+      <tr class="good"><td class="q">Is there vegetation?</td><td class="a">Yes — ~62%</td></tr>
+      <tr class="good"><td class="q">Where is the vegetation? / Highlight the vegetation</td><td class="a">~62%, red areas lit up</td></tr>
+      <tr class="good"><td class="q">Is there a water body?</td><td class="a">Yes — ~33% (the blue lake)</td></tr>
+      <tr class="good"><td class="q">Describe this scene</td><td class="a">vegetation 62%, water 33%, built-up 3%</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <span class="tag">City · SAR / radar</span> <span class="pill">bright radar = built-up</span>
+    <table>
+      <tr class="good"><td class="q">Is there a built-up area?</td><td class="a">Yes — ~80%</td></tr>
+      <tr class="good"><td class="q">Highlight the built-up areas</td><td class="a">~80%, settlement lit up</td></tr>
+      <tr class="good"><td class="q">How much is built-up?</td><td class="a">~80%</td></tr>
+      <tr class="good"><td class="q">Is there vegetation?</td><td class="a">No (radar carries no vegetation signal)</td></tr>
+    </table>
+  </div>
+
+  <h2>Compare — change detection</h2>
+  <div class="card">
+    <span class="tag">Deforestation BEFORE (2024) → AFTER (2026)</span> <span class="pill">the seeded pair</span>
+    <table>
+      <tr class="good"><td class="q">What changed between these two images?</td><td class="a">~25% of the area changed, ~15 regions; change map overlaid on AFTER</td></tr>
+    </table>
+    <h3 style="margin-top:14px">Robustness demo (impressive to judges)</h3>
+    <table>
+      <tr class="good"><td class="q">Set BEFORE and AFTER to the <i>same</i> image → run</td><td class="a">“Very little has changed (&lt;2%)” — it isn't inventing change</td></tr>
+    </table>
+    <p class="note">Use same-area before/after for a meaningful change number. Drag the divider to wipe between the two dates while you talk.</p>
+  </div>
+
+  <h2>If a judge uploads their own image</h2>
+  <div class="card" style="padding-top:16px">
+    <ul style="margin:0;padding-left:20px">
+      <li>Any question works — presence, count, coverage, highlight, describe. If you want the most striking visual, use <b>“Highlight …”</b>.</li>
+      <li>For a screenshot, grab <b>just the map</b> (no website UI or legend). On Bhuvan, <span class="mono">Cmd+Shift+4</span> to select only the map.</li>
+      <li>Natural-colour optical tiles give the cleanest numbers; false-colour IR and SAR are handled automatically.</li>
+      <li>Open with: “These are grounded estimates from our live classic-CV engine — the fine-tuned GeoChat model is next.”</li>
+    </ul>
+  </div>
+
+  <p class="note" style="margin-top:26px">Backend: <span class="mono">uvicorn app.main:app --port 8000 --reload</span> &nbsp;·&nbsp; Frontend: <span class="mono">npm run dev</span> in <span class="mono">web/</span> &nbsp;·&nbsp; open <span class="mono">localhost:5173</span></p>
+</div>
+</body>
+</html>

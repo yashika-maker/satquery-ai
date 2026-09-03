@@ -1,0 +1,73 @@
+[
+  {
+    "name": "water_body",
+    "file": "water_body.png",
+    "title": "Algal water body (optical)",
+    "modality": "optical",
+    "example_queries": [
+      "How many water bodies are here?",
+      "Highlight the water",
+      "Is there a water body in this image?"
+    ]
+  },
+  {
+    "name": "coastal_lake",
+    "file": "coastal_lake.png",
+    "title": "Coastline & lake (optical)",
+    "modality": "optical",
+    "example_queries": [
+      "Is there a water body?",
+      "Highlight built-up areas",
+      "Describe this scene"
+    ]
+  },
+  {
+    "name": "city_river",
+    "file": "city_river.png",
+    "title": "City with river (optical)",
+    "modality": "optical",
+    "example_queries": [
+      "Highlight the built-up areas",
+      "Is there a river present?",
+      "What land use is shown here?"
+    ]
+  },
+  {
+    "name": "urban_infrared",
+    "file": "urban_infrared.png",
+    "title": "Urban area (false-colour infrared)",
+    "modality": "multispectral",
+    "example_queries": [
+      "Highlight built-up areas",
+      "Is there vegetation?",
+      "Describe this scene"
+    ]
+  },
+  {
+    "name": "city_sar",
+    "file": "city_sar.png",
+    "title": "City (SAR / radar)",
+    "modality": "sar",
+    "example_queries": [
+      "Is there a built-up area?",
+      "Highlight the settlements",
+      "How many built-up regions are there?"
+    ]
+  },
+  {
+    "name": "change_before",
+    "file": "change_before.png",
+    "title": "Deforestation — BEFORE (2024)",
+    "modality": "optical",
+    "group": "before",
+    "example_queries": ["What changed between these two images?"]
+  },
+  {
+    "name": "change_after",
+    "file": "change_after.png",
+    "title": "Deforestation — AFTER (2026)",
+    "modality": "optical",
+    "group": "after",
+    "example_queries": ["What changed between these two images?"]
+  }
+]

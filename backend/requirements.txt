@@ -1,0 +1,16 @@
+# ---- SatQuery AI backend: base (fully-offline demo, no GPU, no model download)
+# Version ranges chosen so pip fetches prebuilt wheels on Python 3.10-3.13
+# (avoids compiling numpy/scipy from source).
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pillow>=10.3
+numpy>=1.26,<3
+scipy>=1.11
+pydantic>=2.6
+
+# ---- OPTIONAL semantic layer (CLIP / RemoteCLIP) ----------------------------
+# Install these to enable the semantic scene/yes-no boost. NOT required for the
+# demo. See scripts/prefetch_models.py to cache weights for offline use.
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install open_clip_torch

@@ -1,0 +1,6 @@
+# SatQuery-VL runtime — Apple Silicon only.
+# Install ON TOP of requirements.txt to serve the fine-tuned Qwen2-VL model:
+#     pip install -r requirements-mac-vlm.txt
+# On a non-Mac box, skip this file — the backend runs the offline classic-CV engine.
+mlx-vlm>=0.1.0
+mlx>=0.18.0

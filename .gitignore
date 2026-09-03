@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Models & data (large; fetched via scripts)
+backend/models/clip/*
+!backend/models/clip/README.md
+backend/models/adapter/
+data/rsvqa_lr/
+data/rsvqa_hr/
+
+# OS / editor
+.DS_Store
+.vscode/
+*.log
+
+# Local archives / scratch
+*.tgz
+_to_delete_*
+
+# Trained model weights (large; produced by training, not versioned)
+backend/models/satquery-vl-mlx/
+backend/models/*.safetensors
