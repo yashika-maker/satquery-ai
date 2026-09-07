@@ -41,6 +41,44 @@ def _centroid(mask):
     return (float(xs.mean()) / mask.shape[1], float(ys.mean()) / mask.shape[0])
 
 
+def _largest_frac(mask):
+    """Fraction of the image covered by the single largest connected blob."""
+    lbl, n = ndimage.label(mask)
+    if n == 0:
+        return 0.0
+    sizes = ndimage.sum(np.ones_like(lbl), lbl, range(1, n + 1))
+    return float(sizes.max()) / mask.size
+
+
+def _linear_score(scene: Scene) -> float:
+    """Rough fraction of the image occupied by long, thin, straight edge
+    structures — the shape a road / highway / runway takes. Conservative: only
+    components that are strongly elongated AND sparse in their bounding box
+    (i.e. a line, not a blob or a field boundary patch) count."""
+    b = brightness(scene)
+    gx = ndimage.sobel(b, axis=1)
+    gy = ndimage.sobel(b, axis=0)
+    grad = np.hypot(gx, gy)
+    edges = grad > (grad.mean() + 1.5 * grad.std())
+    edges = ndimage.binary_closing(edges, iterations=1)
+    lbl, n = ndimage.label(edges)
+    if n == 0:
+        return 0.0
+    total = 0
+    min_len = 0.10 * max(b.shape)          # a road spans a fair part of the tile
+    for i in range(1, n + 1):
+        ys, xs = np.where(lbl == i)
+        if xs.size < 0.001 * b.size:
+            continue
+        h = ys.max() - ys.min() + 1
+        w = xs.max() - xs.min() + 1
+        elong = max(h, w) / (min(h, w) + 1)
+        fill = xs.size / (h * w)
+        if max(h, w) >= min_len and elong > 5 and fill < 0.25:
+            total += xs.size
+    return total / b.size
+
+
 def _top_cell(mask):
     H, W = mask.shape
     names = [["north-west", "north", "north-east"],
@@ -132,8 +170,15 @@ def scene_report(scene: Scene) -> dict:
     cls = {}
     for k, m in masks.items():
         frac = float(m.mean())
-        cls[k] = {"frac": frac, "present": frac > 0.02, "centroid": _centroid(m),
-                  "region": _top_cell(m) if frac > 0.02 else None,
+        present = frac > 0.02
+        # A water body is a COHERENT thing, not a scatter of specks. Only call
+        # water "present" when its largest connected blob is itself substantial
+        # — this stops a few stray dark/blue pixels (shadows, soil, plume edges)
+        # summing to ~3% and being announced as "a lake / reservoir".
+        if k == "water" and present and _largest_frac(m) < 0.012:
+            present = False
+        cls[k] = {"frac": frac, "present": present, "centroid": _centroid(m),
+                  "region": _top_cell(m) if present else None,
                   "density": _density(frac)}
     dom = max(("water", "vegetation", "builtup", "bare"), key=lambda k: cls[k]["frac"])
     # texture -> surface variability (a weak proxy, never claimed as elevation)
@@ -224,6 +269,35 @@ def answer_question(question: str, scene: Scene) -> dict:
         return {"task": task, "answer": answer, "target": target,
                 "details": details or {}}
 
+    # --- greeting / chit-chat / "what can you do" / off-topic ---------------
+    # These aren't questions about the image, so answering with a scene report
+    # is a non-sequitur. Respond conversationally and point the user at what the
+    # tool actually does, grounded with a one-line read of the current tile.
+    words = q.replace("?", " ").replace("!", " ").replace(",", " ").replace(".", " ").split()
+    first = words[0] if words else ""
+    GREET = {"hi", "hello", "hey", "yo", "sup", "hiya", "howdy", "hola", "namaste"}
+    greeting = first in GREET or any(p in q for p in (
+        "what's up", "whats up", "how are you", "how's it going", "hows it going",
+        "good morning", "good afternoon", "good evening"))
+    meta = any(p in q for p in (
+        "what can you do", "what can u do", "who are you", "what are you",
+        "how does this work", "what is this", "what do you do", "your capabilities",
+        "what can i ask", "help me", "how do i use"))
+    thanks = any(p in q for p in ("thank you", "thanks", "thankyou", "thx"))
+    if thanks and len(words) <= 4:
+        return out("You're welcome! Ask me anything about this tile — water, "
+                   "vegetation, built-up areas, counts, or 'describe this scene'.",
+                   target=None)
+    if greeting or meta:
+        d = rep["dominant"]
+        return out(
+            "Hi — I'm SatQuery. I read the satellite tile you've uploaded and "
+            "answer questions about it. Try: “describe this scene”, "
+            "“highlight the water”, “how much vegetation is there”, "
+            "or “how many water bodies”. For the tile open now, it looks "
+            f"{rep['setting']} (mostly {PRETTY[d]}).",
+            target=None)
+
     # --- change on a single image -> needs Compare
     if any(k in q for k in ["deforestation", "changed", "what changed", "change detection",
                             "vegetation loss", "before and after"]):
@@ -237,6 +311,30 @@ def answer_question(question: str, scene: Scene) -> dict:
         return out(f"Elevation can't be measured from a single optical image, so I "
                    f"can't confirm flat vs mountainous. The surface texture looks "
                    f"{rough}. (Use a DEM/elevation layer for true relief.)")
+
+    # --- roads / highways / railways (honest: a single optical tile cannot say
+    # whether a road is a *national* highway vs a local road — that needs a road
+    # network / label layer. So report what CAN be seen and say so plainly,
+    # instead of falling through to an unrelated vegetation answer.)
+    if any(k in q for k in ["highway", "road", "street", "motorway", "expressway",
+                            "freeway", "railway", "railroad", "rail line"]):
+        bf = cls["builtup"]["frac"]
+        lin = _linear_score(scene)
+        if bf > 0.12 or lin > 0.015:
+            return out(
+                f"The scene contains developed land and linear road-like features "
+                f"(built-up ~{_pct(bf)} of the image), so roads are present. But I "
+                f"can't tell whether any is a national highway specifically — road "
+                f"class (national vs state vs local) can't be read from a single "
+                f"optical tile; that needs a road-network layer such as "
+                f"OpenStreetMap. I can highlight the built-up network if useful.",
+                target="builtup")
+        return out(
+            f"No clear major road or highway stands out — the scene is "
+            f"{rep['setting']} with little developed land (built-up ~{_pct(bf)}). "
+            f"Any roads present would be minor rural tracks, and road type can't be "
+            f"classified from a single optical image.",
+            target=None)
 
     # --- dominant land cover / what dominates / land use
     if ("dominant" in q or "dominate" in q or "land-cover" in q or "land cover" in q

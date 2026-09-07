@@ -15,12 +15,17 @@ CLIP_DIR = MODELS_DIR / "clip"
 # no external API, so it stays entirely our own trained model.
 #   * SATQUERY_VLM_MODEL : path to the fine-tuned MLX model dir, or an MLX repo id.
 #   * SATQUERY_USE_VLM   : "0" to force the offline classic-CV engine.
-VLM_MODEL = os.environ.get("SATQUERY_VLM_MODEL", str(MODELS_DIR / "satquery-vl-mlx"))
-# Fallback base model (plain, un-fine-tuned Qwen2-VL) used only if the
-# fine-tuned dir above is absent — lets the VLM path run before training is done.
-VLM_BASE_FALLBACK = "mlx-community/Qwen2-VL-2B-Instruct-4bit"
+# Our fine-tuned merged model (HF format), served directly with Transformers.
+VLM_MODEL = os.environ.get("SATQUERY_VLM_MODEL", str(MODELS_DIR / "satquery-vl-merged"))
+# Device: "auto" picks Apple MPS if available, else CPU. Override with "mps",
+# "cpu", or "cuda".
+VLM_DEVICE = os.environ.get("SATQUERY_VLM_DEVICE", "auto")
+# The processor (tokenizer + image handling) is loaded from the clean base repo
+# — fine-tuning changes weights, not the processor, and the merged folder's
+# processor config can trip transformers' loader.
+VLM_PROCESSOR = os.environ.get("SATQUERY_VLM_PROCESSOR", "Qwen/Qwen2-VL-2B-Instruct")
 USE_VLM = os.environ.get("SATQUERY_USE_VLM", "1") != "0"
-VLM_MAX_TOKENS = int(os.environ.get("SATQUERY_VLM_MAX_TOKENS", "220"))
+VLM_MAX_TOKENS = int(os.environ.get("SATQUERY_VLM_MAX_TOKENS", "320"))
 
 # ---- CLIP / semantic layer --------------------------------------------
 # The demo runs fully offline on the classic-CV pipeline with NO model.

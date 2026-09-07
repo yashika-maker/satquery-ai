@@ -31,10 +31,15 @@ def overlay_mask(rgb: np.ndarray, mask: np.ndarray, target="default", alpha=0.45
     color = np.array(COLORS.get(target, COLORS["default"]), dtype=np.float32)
     m = mask.astype(bool)
     if dim_bg and m.any():
-        out = base * 0.40                      # darken the whole frame
-        out[m] = base[m] * 0.72 + color * 0.28  # restore + tint inside the mask
-        edge = m ^ ndimage.binary_erosion(m, iterations=2)
-        out[edge] = color                       # crisp outline
+        # Spotlight: dim everything outside the mask, and give the masked region
+        # a STRONG colour fill so it is unmistakable even when it covers most of
+        # the frame or sits on a same-coloured base (e.g. green vegetation shown
+        # on red false-colour infrared, or water on an already-blue sea). A weak
+        # tint there reads only as a confusing outline around the holes.
+        out = base * 0.55                       # darken the whole frame
+        out[m] = base[m] * 0.45 + color * 0.55  # restore + strong tint inside
+        edge = m ^ ndimage.binary_erosion(m, iterations=1)
+        out[edge] = color * 0.85 + base[edge] * 0.15   # crisp outline
     else:
         out = base.copy()
         out[m] = (1 - alpha) * base[m] + alpha * color

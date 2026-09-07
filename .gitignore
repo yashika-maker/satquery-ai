@@ -28,3 +28,9 @@ _to_delete_*
 # Trained model weights (large; produced by training, not versioned)
 backend/models/satquery-vl-mlx/
 backend/models/*.safetensors
+
+# Trained merged model (4GB+; not versioned — served locally)
+backend/models/satquery-vl-merged/
+
+# Scratch
+Claude outputs/

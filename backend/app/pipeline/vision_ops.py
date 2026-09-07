@@ -15,6 +15,11 @@ from scipy import ndimage
 from ..imagery import Scene, ndvi, ndwi, brightness, saturation
 from .. import config
 
+# Real water is dark: across the calibration tiles its brightness never exceeds
+# ~0.33, whereas haze / thin cloud / sun-glint sit well above this. The cap has
+# margin so genuine bright shallows still pass, but hazy terrain does not.
+BRIGHT_CAP = 0.48
+
 
 def _clean(mask: np.ndarray, min_frac: float) -> np.ndarray:
     """Morphological open + remove tiny blobs."""
@@ -44,11 +49,71 @@ def water_mask(scene: Scene) -> np.ndarray:
     # as water. Water is distinguished by being BLUE-leaning (blue >= green) and
     # NOT green-excess (low ExG). Two ways to be water:
     not_veg = v < 0.12
+    # exclude "no-data" black (rotated-tile corners, letterbox): pure black is
+    # r=g=b~0, which the dark-water rule would otherwise grab. Real water is
+    # dark navy, not pure black, so a small brightness floor separates them.
+    not_nodata = bright > 0.06
+    tex = _texture(scene)
+    # SAR / radar is single-band grayscale — there is no colour to reason about.
+    # Water is a specular (mirror-like) surface, so it returns little backscatter
+    # and appears DARK and SMOOTH. Handle it on those two cues alone; the colour
+    # rules below would wrongly reject it (blue never "leads" in a grey image).
+    is_grayscale = float((np.abs(r - g) + np.abs(g - b)).mean()) < 0.03
+    if scene.modality == "sar" or is_grayscale:
+        radar = (bright < 0.35) & not_nodata & (tex < 0.10)
+        return _coherent(radar, config.WATER_MIN_AREA_FRAC)
+    # --- the two image-independent facts that make this robust across tiles ---
+    # 1) WATER IS DARK. Measured across every calibration tile, real water stays
+    #    below ~0.35 brightness; haze, thin cloud and sun-glint are BRIGHT. A
+    #    single upper brightness cap rejects the hazy blue-grey terrain that
+    #    fixed colour rules otherwise mistake for water — the main failure mode
+    #    on new uploads. This generalises because it is physics, not a palette.
+    not_bright = bright < BRIGHT_CAP
+    # 2) WATER IS SMOOTH. A flat surface has near-zero local texture, while
+    #    haze-over-hills and vegetation keep the underlying terrain texture.
+    smooth = tex < 0.10
     blueish = b >= g - 0.04            # water: blue>=green; vegetation: green>>blue
-    clear = (w > 0.14) & blueish & not_veg           # bright/turbid open water
-    dark = (bright < 0.32) & (sat < 0.40) & not_veg  # dark, smooth deep water
-    mask = clear | dark
-    return _clean(mask, config.WATER_MIN_AREA_FRAC)
+    # 3) WATER IS BLUE-DOMINANT, even when dark. Dark water is navy — blue is its
+    #    strongest channel. Dark forest is green-dominant and dark soil/shadow is
+    #    red-dominant, so requiring blue to lead (b >= red, b >= green-margin)
+    #    is what stops shadowed forest and dark terrain reading as "deep water".
+    #    But a few gray land patches (fog, bare valley floors) sit right at
+    #    b==r and would sneak through. Real dark water is EITHER clearly blue
+    #    (b > red) OR genuinely very dark open water; near-neutral gray terrain
+    #    is neither, so this pair of cues fences it off without hurting real sea.
+    blue_lead = ((b >= r + 0.01) | (bright < 0.12)) & blueish
+    clear = (w > 0.14) & blueish & not_veg & not_nodata & not_bright   # blue/turbid water
+    dark = (bright < 0.32) & not_nodata & (sat < 0.40) & not_veg & blue_lead  # dark deep water
+    # teal / turbid water: sediment- or algae-rich lakes read green-cyan, not
+    # blue, so the blueish rule misses them. Separated from forest canopy by:
+    #   (a) blue clearly above red — chlorophyll makes vegetation blue-poor;
+    #   (b) a smooth surface, where a tree canopy is high-texture;
+    #   (c) not strongly green-excess, fencing off leaf-canopy edges.
+    teal = ((g > r + 0.03) & (b > r + 0.03) & (tex < 0.045) & not_nodata
+            & (w > 0.08) & (v < 0.34) & not_bright)
+    cand = (clear | dark | teal) & smooth
+    # 3) WATER IS COHERENT. Erode away thin lace/speckle (the shape haze noise
+    #    takes), keep only substantial connected blobs, then restore the eroded
+    #    rim. This is what stops a spray of scattered false pixels reading as
+    #    "55% water" on a scene that has none.
+    return _coherent(cand, config.WATER_MIN_AREA_FRAC)
+
+
+def _coherent(mask: np.ndarray, min_frac: float) -> np.ndarray:
+    """Keep only large, solid regions: erode 1px (kills thin speckle), drop
+    sub-threshold blobs, dilate back within the original candidate."""
+    mask = ndimage.binary_opening(mask, iterations=1)
+    er = ndimage.binary_erosion(mask, iterations=1)
+    labels, n = ndimage.label(er)
+    if n == 0:
+        return er
+    min_area = int(min_frac * er.size)
+    keep = np.zeros_like(er)
+    for i in range(1, n + 1):
+        blob = labels == i
+        if blob.sum() >= min_area:
+            keep |= blob
+    return ndimage.binary_dilation(keep, iterations=1) & mask
 
 
 def vegetation_mask(scene: Scene) -> np.ndarray:
